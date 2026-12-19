@@ -7,7 +7,7 @@ use teloxide::{prelude::*, types::ParseMode};
 #[ctor::ctor(unsafe)]
 static GEMINI_CLIENT: Gemini = {
     dotenv().unwrap();
-    Gemini::with_model(env::var("GEMINI_API_KEY").unwrap(), Model::Gemini3Flash).unwrap()
+    Gemini::with_model(env::var("GEMINI_API_KEY").unwrap(), Model::Gemini38Flash).unwrap()
 };
 
 pub async fn run(bot: Bot, msg: Message, text: String) -> anyhow::Result<()> {
@@ -42,10 +42,12 @@ pub async fn run(bot: Bot, msg: Message, text: String) -> anyhow::Result<()> {
                     bot,
                     msg,
                     msg2,
-                    q!(m!("Failed to generate...")),
+                    //q!(m!(if let RequestError(ApiError::Unkn) = err. {} else{"Failed to generate..."})),
+                    "Failed to generate...",
                     ParseMode::Html
                 )
                 .await?;
+                dbg!(&err);
                 return Err(anyhow::Error::new(err));
             }
 
