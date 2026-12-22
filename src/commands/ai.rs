@@ -1,6 +1,6 @@
-use crate::{edit, m, q, text};
+use crate::{edit, esp_html, m, q, text};
 use dotenvy::dotenv;
-use gemini_rust::{Gemini, Model};
+use gemini_rust::{Gemini, Model, client::Error::BadResponse};
 use std::env;
 use teloxide::{prelude::*, types::ParseMode};
 
@@ -27,11 +27,23 @@ pub async fn run(bot: Bot, msg: Message, text: String) -> anyhow::Result<()> {
                 bot,
                 msg,
                 msg2,
-                ">`Failed to generate...`".to_string(),
-                ParseMode::MarkdownV2
+                //">`Failed to generate...`".to_string(),
+                q!(m!(esp_html!({
+                    if let Some(BadResponse {
+                        code,
+                        description: Some(desc),
+                    }) = e.downcast_ref::<gemini_rust::ClientError>()
+                    {
+                        format!("{}:{}", code, desc)
+                    } else {
+                        "Failed to generate...".to_string()
+                    }
+                }))),
+                ParseMode::Html
             )
             .await
             .unwrap(); // 100% no err... i swear...
+            dbg!(&e);
             Err(e)
         }
         Ok(resp) => {
@@ -42,8 +54,7 @@ pub async fn run(bot: Bot, msg: Message, text: String) -> anyhow::Result<()> {
                     bot,
                     msg,
                     msg2,
-                    //q!(m!(if let RequestError(ApiError::Unkn) = err. {} else{"Failed to generate..."})),
-                    "Failed to generate...",
+                    q!(m!("Failed to generate...")),
                     ParseMode::Html
                 )
                 .await?;
